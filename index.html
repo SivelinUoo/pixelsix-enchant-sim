@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixelsix · 强化模拟器</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Microsoft YaHei', sans-serif;
+        background-color: #0f172a;
+        background-image:
+            linear-gradient(rgba(51,65,85,0.18) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(51,65,85,0.18) 1px, transparent 1px);
+        background-size: 32px 32px;
+        color: #e2e8f0;
+        display: flex;
+        justify-content: center;
+        padding: 2rem 1rem;
+        margin: 0;
+    }
+    .container {
+        max-width: 1050px;
+        width: 100%;
+        background: #1e293b;
+        border-radius: 0;
+        padding: 1.8rem 2rem;
+        border: 3px solid #334155;
+        box-shadow: 10px 10px 0 rgba(0,0,0,0.55);
+    }
+    h1 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-top: 0;
+        margin-bottom: 0.35rem;
+        color: #f1f5f9;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+    h1 .logo {
+        flex: 0 0 auto;
+        image-rendering: pixelated;
+        animation: pixel-pulse 2.4s steps(2) infinite;
+        filter: drop-shadow(3px 3px 0 rgba(0,0,0,0.5));
+    }
+    @keyframes pixel-pulse {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.08); }
+    }
+    h1 .brand {
+        font-family: 'Courier New', ui-monospace, monospace;
+        letter-spacing: 2px;
+        text-shadow: 3px 3px 0 #0b1220;
+        color: #fbbf24;
+    }
+    h1 .brand .zh {
+        color: #e2e8f0;
+        font-size: 1.1rem;
+        letter-spacing: 3px;
+        margin-left: 8px;
+        text-shadow: 2px 2px 0 #0b1220;
+    }
+    h1 .badge {
+        font-size: 0.7rem;
+        font-weight: 400;
+        color: #94a3b8;
+        margin-left: auto;
+        background: #0f172a;
+        padding: 4px 12px;
+        border: 2px solid #334155;
+        font-family: 'Courier New', monospace;
+    }
+    .subhead {
+        color: #94a3b8;
+        font-size: 0.9rem;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid #3b82f6;
+        padding-left: 14px;
+        line-height: 1.5;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+        background: #0f172a;
+        border-radius: 0;
+        padding: 1.4rem;
+        border: 3px solid #334155;
+        box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
+    }
+    .panel h2 {
+        font-size: 1.05rem;
+        margin-top: 0;
+        margin-bottom: 1rem;
+        color: #cbd5e1;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: 'Courier New', ui-monospace, monospace;
+    }
+    .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px dashed #1e293b;
+        font-size: 0.95rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: #94a3b8; }
+    .stat-value {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #f1f5f9;
+        font-family: 'Courier New', ui-monospace, monospace;
+    }
+    .highlight { color: #fbbf24; }
+    .danger { color: #f87171; }
+    .success { color: #4ade80; }
+    .cyan { color: #67e8f9; }
+
+    .level-display { text-align: center; padding: 1rem 0; }
+    .level-display .current {
+        font-size: 3.5rem;
+        font-weight: 800;
+        color: #fbbf24;
+        text-shadow: 4px 4px 0 rgba(0,0,0,0.6);
+        font-family: 'Courier New', ui-monospace, monospace;
+        letter-spacing: 2px;
+    }
+    .level-display .target { color: #64748b; font-size: 1rem; margin-top: -5px; }
+    .bar-bg {
+        height: 14px;
+        background: #1e293b;
+        overflow: hidden;
+        margin: 10px 0;
+        border: 2px solid #334155;
+        border-radius: 0;
+    }
+    .bar-fill {
+        height: 100%;
+        background: repeating-linear-gradient(
+            90deg,
+            #f59e0b 0, #f59e0b 6px,
+            #fbbf24 6px, #fbbf24 12px
+        );
+        width: 0%;
+        border-radius: 0;
+        transition: width 0.15s ease;
+    }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.2rem; }
+    button {
+        background: #3b82f6;
+        border: 2px solid #1e3a8a;
+        color: white;
+        font-weight: 700;
+        padding: 10px 18px;
+        border-radius: 0;
+        font-size: 0.9rem;
+        cursor: pointer;
+        flex: 1;
+        min-width: 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        box-shadow: 4px 4px 0 #0b1220;
+        font-family: 'Courier New', ui-monospace, 'Microsoft YaHei', monospace;
+        transition: none;
+    }
+    button:hover {
+        background: #2563eb;
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0 #0b1220;
+    }
+    button:active {
+        transform: translate(3px, 3px);
+        box-shadow: 1px 1px 0 #0b1220;
+    }
+    button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+        background: #475569;
+        border-color: #334155;
+        box-shadow: 2px 2px 0 #0b1220;
+    }
+    button.secondary { background: #334155; border-color: #1e293b; }
+    button.secondary:hover { background: #475569; }
+    button.warn { background: #b91c1c; border-color: #7f1d1d; }
+    button.warn:hover { background: #991b1b; }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    .input-group label { font-size: 0.85rem; color: #94a3b8; }
+    .input-group label .hint { color: #64748b; font-weight: 400; }
+    .input-group input, .input-group select {
+        background: #1e293b;
+        border: 2px solid #334155;
+        color: #f1f5f9;
+        padding: 8px 12px;
+        border-radius: 0;
+        font-size: 0.95rem;
+        width: 100%;
+        outline: none;
+        font-family: 'Courier New', ui-monospace, monospace;
+    }
+    .input-group input:focus, .input-group select:focus { border-color: #3b82f6; }
+
+    .flex-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .flex-row > * { flex: 1; min-width: 100px; }
+
+    .log-box {
+        background: #020617;
+        padding: 0.8rem 1rem;
+        height: 140px;
+        overflow-y: auto;
+        font-size: 0.82rem;
+        font-family: 'JetBrains Mono', 'Courier New', monospace;
+        border: 2px solid #1e293b;
+        border-radius: 0;
+        margin-top: 1rem;
+        line-height: 1.5;
+        color: #cbd5e1;
+    }
+    .log-box .log-fail { color: #f87171; }
+    .log-box .log-success { color: #4ade80; }
+    .log-box .log-info { color: #94a3b8; }
+
+    .tag {
+        font-size: 0.7rem;
+        padding: 2px 8px;
+        background: #1e293b;
+        color: #94a3b8;
+        font-weight: 400;
+        border: 1px solid #334155;
+        border-radius: 0;
+    }
+
+    /* 期望计算器 */
+    .exp-section { margin-top: 1.2rem; border-top: 2px dashed #475569; padding-top: 0.9rem; }
+    .exp-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+        color: #cbd5e1;
+        font-weight: 600;
+        margin-bottom: 4px;
+        font-family: 'Courier New', ui-monospace, monospace;
+    }
+    .exp-note { font-size: 0.72rem; color: #64748b; margin-bottom: 8px; line-height: 1.4; }
+    .exp-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 0.9rem;
+        border-bottom: 1px dashed #1e293b;
+    }
+    .exp-row:last-child { border-bottom: none; }
+    .exp-label { color: #94a3b8; }
+    .exp-value {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #fbbf24;
+        font-family: 'Courier New', ui-monospace, monospace;
+    }
+    .exp-value.cyan { color: #67e8f9; }
+    .exp-value.green { color: #4ade80; }
+
+    @media (max-width: 520px) {
+        h1 { font-size: 1.3rem; }
+        h1 .brand .zh { font-size: 0.9rem; }
+        h1 .badge { display: none; }
+        .container { padding: 1.2rem 1rem; }
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>
+        <!-- 我的世界风格像素铁砧 + 强化星 -->
+        <svg class="logo" viewBox="0 0 16 16" width="46" height="46"
+             shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="13" y="0" width="1" height="1" fill="#fbbf24"/>
+            <rect x="12" y="1" width="1" height="1" fill="#fbbf24"/>
+            <rect x="13" y="1" width="1" height="1" fill="#fde68a"/>
+            <rect x="14" y="1" width="1" height="1" fill="#fbbf24"/>
+            <rect x="13" y="2" width="1" height="1" fill="#fbbf24"/>
+            <rect x="2" y="3" width="12" height="1" fill="#aeb6c2"/>
+            <rect x="3" y="3" width="9"  height="1" fill="#c6ccd6"/>
+            <rect x="2" y="4" width="12" height="1" fill="#8d95a3"/>
+            <rect x="3" y="5" width="10" height="1" fill="#8d95a3"/>
+            <rect x="5" y="6" width="6" height="1" fill="#6d7685"/>
+            <rect x="5" y="7" width="6" height="1" fill="#6d7685"/>
+            <rect x="5" y="8" width="6" height="1" fill="#6d7685"/>
+            <rect x="4" y="9"  width="8"  height="1" fill="#8d95a3"/>
+            <rect x="3" y="10" width="10" height="1" fill="#8d95a3"/>
+            <rect x="2" y="11" width="12" height="1" fill="#7b8391"/>
+            <rect x="1" y="12" width="14" height="1" fill="#7b8391"/>
+            <rect x="1" y="13" width="14" height="1" fill="#6a7280"/>
+            <rect x="0" y="14" width="16" height="1" fill="#586070"/>
+            <rect x="0" y="15" width="16" height="1" fill="#4a5262"/>
+        </svg>
+        <span class="brand">PIXELSIX<span class="zh">强化模拟器</span></span>
+        <span class="badge">PIXELSIX · 强化期望计算</span>
+    </h1>
+    <div class="subhead">
+        失败重置 +0 / 保护降 1 级 · 上限 +20 · 饰品加成 5× · 支持额外成功率加成 · 期望值由马尔可夫链精确求解
+    </div>
+
+    <div class="grid">
+        <!-- 左侧：配置 -->
+        <div class="panel">
+            <h2>强化设置</h2>
+            <div class="input-group">
+                <label>物品等级</label>
+                <input type="number" id="itemLevel" value="100" min="1" max="120" step="1">
+            </div>
+            <div class="flex-row">
+                <div class="input-group">
+                    <label>你的强化等级</label>
+                    <input type="number" id="enhanceLevel" value="100" min="1" max="120" step="1">
+                </div>
+                <div class="input-group">
+                    <label>目标强化等级</label>
+                    <input type="number" id="targetLevel" value="10" min="1" max="20" step="1">
+                </div>
+            </div>
+            <div class="input-group">
+                <label>保护策略（从该等级起使用保护道具）</label>
+                <select id="protectFrom">
+                    <option value="0">从不保护（失败归零）</option>
+                    <option value="2">从 +2 开始保护</option>
+                    <option value="3">从 +3 开始保护</option>
+                    <option value="4">从 +4 开始保护</option>
+                    <option value="5" selected>从 +5 开始保护</option>
+                    <option value="6">从 +6 开始保护</option>
+                    <option value="7">从 +7 开始保护</option>
+                    <option value="8">从 +8 开始保护</option>
+                    <option value="9">从 +9 开始保护</option>
+                    <option value="10">从 +10 开始保护</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>额外成功率加成 <span class="hint">（绝对百分点，0~100）</span></label>
+                <input type="number" id="extraRate" value="0" min="0" max="100" step="0.5" placeholder="例如 5 表示每级 +5%">
+            </div>
+            <div class="stat-row" style="margin-top:6px;">
+                <span class="stat-label">等级修正系数</span>
+                <span class="stat-value" id="rateModifier">100%</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">额外成功率加成</span>
+                <span class="stat-value cyan" id="extraRateDisplay">+0%</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">下一级成功率（含加成）</span>
+                <span class="stat-value highlight" id="currentSuccessRate">—</span>
+            </div>
+            <div class="controls">
+                <button id="btnEnhanceOnce">强化一次</button>
+                <button id="btnEnhanceTen" class="secondary">+10 次</button>
+                <button id="btnAutoTarget" class="secondary">自动冲目标</button>
+                <button id="btnReset" class="warn">重置</button>
+            </div>
+
+            <!-- 期望计算器 -->
+            <div class="exp-section">
+                <div class="exp-header">
+                    <span>理论期望（精确解）</span>
+                    <span class="tag">马尔可夫链</span>
+                </div>
+                <div class="exp-note">基于左侧全部参数（含额外加成）实时计算，为长期平均值，非保底。从当前等级起算的剩余期望随模拟过程动态更新。</div>
+                <div class="exp-row">
+                    <span class="exp-label">从 +0 起总期望尝试</span>
+                    <span class="exp-value" id="expFromZero">—</span>
+                </div>
+                <div class="exp-row">
+                    <span class="exp-label">从当前起剩余期望</span>
+                    <span class="exp-value cyan" id="expFromCurrent">—</span>
+                </div>
+                <div class="exp-row">
+                    <span class="exp-label">期望保护道具（全程）</span>
+                    <span class="exp-value green" id="expProtections">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：实时状态 -->
+        <div class="panel">
+            <h2>当前状态 <span class="tag" id="statusTag">空闲</span></h2>
+            <div class="level-display">
+                <div class="current" id="currentLevelDisplay">+0</div>
+                <div class="target">目标 +<span id="targetDisplay">10</span></div>
+            </div>
+            <div class="bar-bg">
+                <div class="bar-fill" id="progressBar"></div>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">总尝试次数</span>
+                <span class="stat-value" id="totalAttempts">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">成功 / 失败</span>
+                <span class="stat-value"><span class="success" id="successCount">0</span> / <span class="danger" id="failCount">0</span></span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">消耗保护道具</span>
+                <span class="stat-value" id="protectionUsed">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="stat-label">当前保护状态</span>
+                <span class="stat-value" id="protectStatus">未保护</span>
+            </div>
+            <div class="log-box" id="logBox">
+                <div class="log-info">[Pixelsix] 模拟器已就绪。设置参数后点击强化。</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+
+    /* ================= 游戏数据 ================= */
+    const BASE_SUCCESS = {
+        1: 50, 2: 45, 3: 45, 4: 40, 5: 40, 6: 40, 7: 35, 8: 35, 9: 35, 10: 35,
+        11: 30, 12: 30, 13: 30, 14: 30, 15: 30, 16: 30, 17: 30, 18: 30, 19: 30, 20: 30
+    };
+
+    /* ================= DOM ================= */
+    const elItemLevel       = document.getElementById('itemLevel');
+    const elEnhanceLevel    = document.getElementById('enhanceLevel');
+    const elTargetLevel     = document.getElementById('targetLevel');
+    const elProtectFrom     = document.getElementById('protectFrom');
+    const elExtraRate       = document.getElementById('extraRate');
+    const elRateModifier    = document.getElementById('rateModifier');
+    const elExtraRateDisp   = document.getElementById('extraRateDisplay');
+    const elCurrentSuccess  = document.getElementById('currentSuccessRate');
+    const elCurrentLevel    = document.getElementById('currentLevelDisplay');
+    const elTargetDisplay   = document.getElementById('targetDisplay');
+    const elProgressBar     = document.getElementById('progressBar');
+    const elTotalAttempts   = document.getElementById('totalAttempts');
+    const elSuccessCount    = document.getElementById('successCount');
+    const elFailCount       = document.getElementById('failCount');
+    const elProtectionUsed  = document.getElementById('protectionUsed');
+    const elProtectStatus   = document.getElementById('protectStatus');
+    const elLogBox          = document.getElementById('logBox');
+    const elStatusTag       = document.getElementById('statusTag');
+
+    const elExpFromZero     = document.getElementById('expFromZero');
+    const elExpFromCurrent  = document.getElementById('expFromCurrent');
+    const elExpProtections  = document.getElementById('expProtections');
+
+    const btnEnhanceOnce = document.getElementById('btnEnhanceOnce');
+    const btnEnhanceTen  = document.getElementById('btnEnhanceTen');
+    const btnAutoTarget  = document.getElementById('btnAutoTarget');
+    const btnReset       = document.getElementById('btnReset');
+
+    /* ================= 状态 ================= */
+    let state = {
+        currentLevel: 0,
+        totalAttempts: 0,
+        successCount: 0,
+        failCount: 0,
+        protectionUsed: 0,
+        isRunning: false,
+        autoTimer: null
+    };
+
+    let expCacheKey = '';
+    let expCache = null;
+
+    /* ================= 工具 ================= */
+    function log(msg, type) {
+        type = type || 'info';
+        const div = document.createElement('div');
+        div.className = 'log-' + type;
+        const t = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        div.textContent = '[' + t + '] ' + msg;
+        elLogBox.appendChild(div);
+        elLogBox.scrollTop = elLogBox.scrollHeight;
+        while (elLogBox.children.length > 200) elLogBox.removeChild(elLogBox.firstChild);
+    }
+
+    function getLevelModifier(enhLv, itemLv) {
+        if (enhLv >= itemLv) return 1.0;
+        return (enhLv / itemLv + 1) / 2;
+    }
+
+    function readExtraRate() {
+        let v = parseFloat(elExtraRate.value);
+        if (!isFinite(v)) v = 0;
+        if (v < 0) v = 0;
+        if (v > 100) v = 100;
+        return v;
+    }
+
+    function getSuccessRate(currentLv, targetLv, itemLv, enhLv, extraRate) {
+        extraRate = extraRate || 0;
+        let base = BASE_SUCCESS[targetLv] || 30;
+        let mod = getLevelModifier(enhLv, itemLv);
+        let overBonus = 0;
+        if (enhLv > itemLv) overBonus = Math.min(enhLv - itemLv, 20) * 0.05;
+        let rate = base * mod + overBonus + extraRate;
+        return Math.min(Math.max(rate, 1), 100);
+    }
+
+    function shouldProtect(currentLv) {
+        const from = parseInt(elProtectFrom.value, 10);
+        if (from === 0) return false;
+        return currentLv >= from;
+    }
+
+    function formatNumber(n) {
+        if (!isFinite(n)) return '—';
+        if (n >= 1000) return n.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+        if (n >= 100)  return n.toFixed(0);
+        if (n >= 10)   return n.toFixed(1);
+        if (n >= 1)    return n.toFixed(2);
+        return n.toFixed(3);
+    }
+
+    /* ================= 线性代数 ================= */
+    function solveLinearSystem(A, b) {
+        const n = b.length;
+        if (n === 0) return [];
+        const M = [];
+        for (let i = 0; i < n; i++) {
+            const row = new Array(n + 1);
+            for (let j = 0; j < n; j++) row[j] = A[i][j];
+            row[n] = b[i];
+            M.push(row);
+        }
+        for (let col = 0; col < n; col++) {
+            let pivot = col;
+            for (let row = col + 1; row < n; row++) {
+                if (Math.abs(M[row][col]) > Math.abs(M[pivot][col])) pivot = row;
+            }
+            if (Math.abs(M[pivot][col]) < 1e-12) continue;
+            if (pivot !== col) { const tmp = M[col]; M[col] = M[pivot]; M[pivot] = tmp; }
+            const div = M[col][col];
+            for (let j = col; j <= n; j++) M[col][j] /= div;
+            for (let row = 0; row < n; row++) {
+                if (row === col) continue;
+                const factor = M[row][col];
+                if (Math.abs(factor) < 1e-15) continue;
+                for (let j = col; j <= n; j++) M[row][j] -= factor * M[col][j];
+            }
+        }
+        const x = new Array(n);
+        for (let i = 0; i < n; i++) x[i] = M[i][n];
+        return x;
+    }
+
+    function buildMatrix(baseRates, N, R) {
+        const n = N;
+        const A = [];
+        for (let k = 0; k < n; k++) {
+            const row = new Float64Array(n);
+            const p = baseRates[k];
+            const fail = 1 - p;
+            row[k] += 1;
+            if (k + 1 < n) row[k + 1] -= p;
+            if (k < R) {
+                row[0] -= fail;
+            } else if (k - 1 >= 0) {
+                row[k - 1] -= fail;
+            }
+            A.push(row);
+        }
+        return A;
+    }
+
+    function computeExpectedFull(baseRates, N, R) {
+        if (N <= 0) return { E: [], protections: 0 };
+        if (!isFinite(R) || R >= N || R <= 0) R = Infinity;
+
+        const n = N;
+        const A = buildMatrix(baseRates, N, R);
+
+        const ones = new Array(n).fill(1);
+        const E = solveLinearSystem(A, ones);
+
+        let protections = 0;
+        if (isFinite(R)) {
+            for (let j = R; j < n; j++) {
+                const rhs = new Array(n).fill(0);
+                rhs[j] = 1;
+                const h = solveLinearSystem(A, rhs);
+                protections += h[0] * (1 - baseRates[j]);
+            }
+        }
+        return { E: E, protections: protections };
+    }
+
+    /* ================= 期望计算 ================= */
+    function updateExpected() {
+        const itemLv = parseInt(elItemLevel.value, 10) || 100;
+        const enhLv  = parseInt(elEnhanceLevel.value, 10) || 100;
+        const N      = parseInt(elTargetLevel.value, 10) || 10;
+        const protVal = elProtectFrom.value;
+        const extraRate = readExtraRate();
+
+        const key = itemLv + '|' + enhLv + '|' + N + '|' + protVal + '|' + extraRate;
+        if (key !== expCacheKey) {
+            expCacheKey = key;
+            expCache = null;
+            if (N > 0 && N <= 20) {
+                const R = (protVal === '0') ? Infinity : parseInt(protVal, 10);
+                const baseRates = [];
+                for (let k = 0; k < N; k++) {
+                    baseRates.push(getSuccessRate(k, k + 1, itemLv, enhLv, extraRate) / 100);
+                }
+                try {
+                    expCache = computeExpectedFull(baseRates, N, R);
+                } catch (e) {
+                    expCache = null;
+                }
+            }
+        }
+
+        if (!expCache || !expCache.E.length) {
+            elExpFromZero.textContent = '—';
+            elExpFromCurrent.textContent = '—';
+            elExpProtections.textContent = '—';
+            return;
+        }
+
+        const E = expCache.E;
+        const n = E.length;
+
+        elExpFromZero.textContent = isFinite(E[0]) ? formatNumber(E[0]) + ' 次' : '—';
+
+        const s = state.currentLevel;
+        if (s >= n) {
+            elExpFromCurrent.textContent = '已达成';
+        } else {
+            elExpFromCurrent.textContent = isFinite(E[s]) ? formatNumber(E[s]) + ' 次' : '—';
+        }
+
+        const p = expCache.protections;
+        elExpProtections.textContent = p > 0 ? formatNumber(p) + ' 个' : '0';
+    }
+
+    /* ================= UI 更新 ================= */
+    function updateUI() {
+        const itemLv = parseInt(elItemLevel.value, 10) || 100;
+        const enhLv  = parseInt(elEnhanceLevel.value, 10) || 100;
+        const targetLv = parseInt(elTargetLevel.value, 10) || 10;
+        const extraRate = readExtraRate();
+
+        if (targetLv < 1) elTargetLevel.value = 1;
+        if (targetLv > 20) elTargetLevel.value = 20;
+
+        elCurrentLevel.textContent = '+' + state.currentLevel;
+        elTargetDisplay.textContent = targetLv;
+        elProgressBar.style.width = Math.min(100, (state.currentLevel / targetLv) * 100) + '%';
+
+        elTotalAttempts.textContent = state.totalAttempts;
+        elSuccessCount.textContent = state.successCount;
+        elFailCount.textContent = state.failCount;
+        elProtectionUsed.textContent = state.protectionUsed;
+
+        const prot = shouldProtect(state.currentLevel);
+        elProtectStatus.textContent = prot ? '已启用（失败降 1 级）' : '未启用（失败归零）';
+        elProtectStatus.style.color = prot ? '#4ade80' : '#f87171';
+
+        const nextLv = Math.min(state.currentLevel + 1, 20);
+        const rate = getSuccessRate(state.currentLevel, nextLv, itemLv, enhLv, extraRate);
+        elCurrentSuccess.textContent = state.currentLevel >= 20 ? '已满级' : rate.toFixed(2) + '%';
+        elRateModifier.textContent = (getLevelModifier(enhLv, itemLv) * 100).toFixed(1) + '%';
+        elExtraRateDisp.textContent = '+' + extraRate + '%';
+
+        const maxed = state.currentLevel >= 20 || state.currentLevel >= targetLv;
+        btnEnhanceOnce.disabled = state.isRunning || maxed;
+        btnEnhanceTen.disabled  = state.isRunning || maxed;
+        btnAutoTarget.disabled  = state.isRunning || maxed;
+
+        if (maxed) elStatusTag.textContent = '已达成';
+        else if (state.isRunning) elStatusTag.textContent = '运行中';
+        else elStatusTag.textContent = '空闲';
+
+        updateExpected();
+    }
+
+    /* ================= 强化核心 ================= */
+    function attemptEnhance() {
+        const itemLv = parseInt(elItemLevel.value, 10) || 100;
+        const enhLv  = parseInt(elEnhanceLevel.value, 10) || 100;
+        const targetLv = parseInt(elTargetLevel.value, 10) || 10;
+        const extraRate = readExtraRate();
+
+        if (state.currentLevel >= 20) {
+            log('已达到上限 +20，无法继续强化。', 'info');
+            return false;
+        }
+        if (state.currentLevel >= targetLv) {
+            log('已达到目标 +' + targetLv + '。', 'success');
+            return false;
+        }
+
+        const nextLv = state.currentLevel + 1;
+        const rate = getSuccessRate(state.currentLevel, nextLv, itemLv, enhLv, extraRate) / 100;
+        const success = Math.random() < rate;
+
+        state.totalAttempts++;
+
+        if (success) {
+            state.currentLevel++;
+            state.successCount++;
+            log('成功！+' + (state.currentLevel - 1) + ' → +' + state.currentLevel +
+                ' (' + (rate * 100).toFixed(1) + '%)', 'success');
+        } else {
+            state.failCount++;
+            if (shouldProtect(state.currentLevel)) {
+                state.protectionUsed++;
+                const old = state.currentLevel;
+                state.currentLevel = Math.max(0, state.currentLevel - 1);
+                log('失败（保护）+' + old + ' → +' + state.currentLevel + '，消耗 1 保护道具', 'fail');
+            } else {
+                const old = state.currentLevel;
+                state.currentLevel = 0;
+                log('失败！+' + old + ' → +0（未保护，重置）', 'fail');
+            }
+        }
+
+        updateUI();
+        return true;
+    }
+
+    /* ================= 重置 / 自动 ================= */
+    function resetSimulator() {
+        if (state.autoTimer) {
+            clearInterval(state.autoTimer);
+            state.autoTimer = null;
+        }
+        state.currentLevel = 0;
+        state.totalAttempts = 0;
+        state.successCount = 0;
+        state.failCount = 0;
+        state.protectionUsed = 0;
+        state.isRunning = false;
+        elLogBox.innerHTML = '';
+        log('[Pixelsix] 模拟器已重置。', 'info');
+        updateUI();
+    }
+
+    function startAutoTarget() {
+        if (state.isRunning) return;
+        const targetLv = parseInt(elTargetLevel.value, 10) || 10;
+        if (state.currentLevel >= targetLv) {
+            log('当前等级 +' + state.currentLevel + ' 已 ≥ 目标 +' + targetLv + '。', 'info');
+            return;
+        }
+
+        state.isRunning = true;
+        updateUI();
+        log('开始自动强化至 +' + targetLv + '...', 'info');
+
+        state.autoTimer = setInterval(function () {
+            if (state.currentLevel >= targetLv || state.currentLevel >= 20) {
+                clearInterval(state.autoTimer);
+                state.autoTimer = null;
+                state.isRunning = false;
+                log('自动强化结束。当前等级 +' + state.currentLevel + '。', 'info');
+                updateUI();
+                return;
+            }
+            attemptEnhance();
+        }, 15);
+    }
+
+    /* ================= 事件绑定 ================= */
+    btnEnhanceOnce.addEventListener('click', function () {
+        if (state.isRunning) return;
+        attemptEnhance();
+    });
+
+    btnEnhanceTen.addEventListener('click', function () {
+        if (state.isRunning) return;
+        const targetLv = parseInt(elTargetLevel.value, 10) || 10;
+        for (let i = 0; i < 10; i++) {
+            if (state.currentLevel >= targetLv || state.currentLevel >= 20) break;
+            attemptEnhance();
+        }
+    });
+
+    btnAutoTarget.addEventListener('click', startAutoTarget);
+    btnReset.addEventListener('click', resetSimulator);
+
+    [elItemLevel, elEnhanceLevel, elTargetLevel, elProtectFrom, elExtraRate].forEach(function (el) {
+        el.addEventListener('input', updateUI);
+        el.addEventListener('change', updateUI);
+    });
+
+    /* ================= 初始化 ================= */
+    updateUI();
+    log('[Pixelsix] 模拟器已加载。额外成功率加成以绝对百分点叠加到每级最终成功率（封顶 100%）。', 'info');
+})();
+</script>
+</body>
+</html>
