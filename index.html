@@ -506,7 +506,7 @@
         let base = BASE_SUCCESS[targetLv] || 30;
         let mod = getLevelModifier(enhLv, itemLv);
         let overBonus = 0;
-        if (enhLv > itemLv) overBonus = Math.min(enhLv - itemLv, 20) * 0.05;
+        if (enhLv > itemLv) overBonus = Math.min(enhLv - itemLv, 20) * 0.025;
         let rate = base * mod + overBonus + extraRate;
         return Math.min(Math.max(rate, 1), 100);
     }
